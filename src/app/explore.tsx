@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { pokemonStockService } from '@/services/pokemonStockService';
 import { 
   View, 
   Text, 
@@ -65,6 +66,11 @@ export default function CartScreen() {
 
       // Guardamos en Firebase Firestore usando el servicio importado
       const docRef = await createBuyOrder(orderData);
+
+      // Restamos el stock
+      for (const item of cart) {
+        await pokemonStockService.decreaseStock(item.id, item.quantity);
+      }
 
       // Limpiamos el carrito local
       clearCart();

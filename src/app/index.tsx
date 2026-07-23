@@ -11,7 +11,7 @@ import {
   Alert
 } from 'react-native';
 import { Image } from 'expo-image'; // Librería de Expo optimizada para imágenes con caché
-import { useRouter } from 'expo-router'; // Para la navegación entre pantallas
+import { useRouter, useNavigation} from 'expo-router'; // Para la navegación entre pantallas
 
 import { getAllPokemon, getPokemonByType, getPokemonTypes } from '../services/pokeApi';
 import { pokemonStockService } from '../services/pokemonStockService';
@@ -20,6 +20,7 @@ import { AuthContext } from '@/context/AuthContext';
 
 export default function CatalogScreen() {
   const router = useRouter();
+  const navigation = useNavigation() as any;
   const { addItem } = useContext(CartContext) as any;
   const { logout } = useContext(AuthContext) as any;
   const [selectedPokemonId, setSelectedPokemonId] = useState<number | null>(null);
@@ -54,6 +55,29 @@ export default function CatalogScreen() {
 
     initCatalog();
   }, []);
+
+    // ⚡ Recargar el stock y la UI cada vez que el usuario vuelve a esta pestaña
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', async () => {
+      try {
+        // 1. Traemos el stock actualizado de Firestore
+        await pokemonStockService.loadPremiumPokemon();
+        
+        // 2. Re-filtramos para actualizar la lista en pantalla con el nuevo stock
+        if (selectedType === 'all') {
+          const data = await getAllPokemon(0, 20);
+          setPokemons(data);
+        } else {
+          const data = await getPokemonByType(selectedType);
+          setPokemons(data);
+        }
+      } catch (error) {
+        console.error("Error al actualizar stock al enfocar pantalla:", error);
+      }
+    });
+
+    return unsubscribe;
+  }, [navigation, selectedType]);
 
   // 2. Filtrado por Tipo
   const handleTypeSelect = async (typeName: string) => {
